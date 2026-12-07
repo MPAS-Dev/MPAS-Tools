@@ -11,7 +11,8 @@ from subprocess import check_call
 from validate import validate_mali_files
 from output_naming import build_output_filename
 from time_utils import get_calendar, days_to_ismip7_time
-from netcdf_utils import to_masked, zero_where_invalid
+from netcdf_utils import (to_masked, zero_where_invalid,
+                          compression_kwargs)
 
 
 # ISMIP7 variables for which missing values are not permitted: where there is
@@ -236,9 +237,10 @@ def write_netcdf_2d_state_vars(
     dataOut.createDimension('time', None)  # unlimited dimension (record)
     dataOut.createDimension('x', lonN)
     dataOut.createDimension('y', latN)
-    dataValues = dataOut.createVariable(ismip7_var_name, 'f4',
-                                        ('time', 'y', 'x'),
-                                        fill_value=default_fillvals['f4'])
+    dataValues = dataOut.createVariable(
+        ismip7_var_name, 'f4', ('time', 'y', 'x'),
+        fill_value=default_fillvals['f4'],
+        **compression_kwargs(ismip7_var_name))
     xValues = dataOut.createVariable('x', 'f4', ('x',),
                                      fill_value=default_fillvals['f4'])
     yValues = dataOut.createVariable('y', 'f4', ('y',),

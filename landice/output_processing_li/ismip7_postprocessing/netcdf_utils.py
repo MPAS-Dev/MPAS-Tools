@@ -6,6 +6,22 @@ import numpy as np
 # and MALI fill values are 1e34 to 1e37)
 _FILL_THRESHOLD = 1.0e30
 
+# Variables whose data is contiguous 0/1 (or fractional) masks; compressed
+# without shuffle, which the ISMIP7 file-size guidance says works better
+# for them (equivalent to nccopy -d1).
+MASK_VARIABLES = ('sftgif', 'sftgrf', 'sftflf')
+
+
+def compression_kwargs(var_name):
+    """
+    createVariable keywords for deflate level 1, with byte shuffle except for
+    masks, following the ISMIP7 guidance for reducing file size
+    (https://www.ismip.org/research/ismip7), i.e. ``nccopy -d1 -s``
+    (``nccopy -d1`` for masks).
+    """
+    return dict(zlib=True, complevel=1,
+                shuffle=var_name not in MASK_VARIABLES)
+
 
 def to_masked(values):
     """

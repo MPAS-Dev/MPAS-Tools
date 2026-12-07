@@ -11,7 +11,8 @@ import os
 from validate import validate_mali_files
 from gl_flux_thickness_fix_ismip7 import correct_gl_flux
 from output_naming import build_output_filename
-from netcdf_utils import to_masked, zero_where_invalid
+from netcdf_utils import (to_masked, zero_where_invalid,
+                          compression_kwargs)
 import datetime
 from time_utils import (get_calendar, decimal_years, days_at_jan1,
                         days_to_ismip7_time)
@@ -237,9 +238,10 @@ def write_netcdf_2d_flux_vars(mali_var_name, ismip7_var_name, var_std_name,
         fill_value=default_fillvals['f4'])
     dataOut.createDimension('x', lonN)
     dataOut.createDimension('y', latN)
-    dataValues = dataOut.createVariable(ismip7_var_name, 'f4',
-                                        ('time', 'y', 'x'),
-                                        fill_value=default_fillvals['f4'])
+    dataValues = dataOut.createVariable(
+        ismip7_var_name, 'f4', ('time', 'y', 'x'),
+        fill_value=default_fillvals['f4'],
+        **compression_kwargs(ismip7_var_name))
     xValues = dataOut.createVariable('x', 'f4', ('x',),
                                      fill_value=default_fillvals['f4'])
     yValues = dataOut.createVariable('y', 'f4', ('y',),
