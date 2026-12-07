@@ -41,7 +41,7 @@ def _decode_str(values):
     return values.tobytes().decode('utf-8').strip().strip('\x00')
 
 
-def process_restart_vars(files, input_file_mesh, tmp_file):
+def process_restart_vars(files, input_file_mesh, tmp_file, first_year=None):
     """
     Depth-average the 3D temperature of Jan. 1 restart files and write a
     file on the MALI mesh, with state-style time and mask variables, for
@@ -55,6 +55,10 @@ def process_restart_vars(files, input_file_mesh, tmp_file):
         MALI file with the time-invariant layerThicknessFractions.
     tmp_file : str
         Temporary output file name.
+    first_year : int, optional
+        First year of the experiment.  A Jan. 1 record is the end of the
+        previous year, so records dated on or before Jan. 1 of this year
+        are skipped.
     """
     with xr.open_dataset(input_file_mesh, decode_cf=False) as ds_mesh:
         if 'layerThicknessFractions' not in ds_mesh:
@@ -87,6 +91,10 @@ def process_restart_vars(files, input_file_mesh, tmp_file):
             year, month, day = [int(v) for v in date_part.split('-')]
             if (month, day) != (1, 1):
                 print(f"Skipping restart file not at Jan. 1: {f}")
+                continue
+            if first_year is not None and year <= first_year:
+                print(f"Skipping restart data not after Jan. 1 of the "
+                      f"first year ({first_year}): {f}")
                 continue
             d = date2num(cftime.datetime(year, month, day, calendar=cal),
                          units=f'days since {start_date}', calendar=cal)
@@ -137,7 +145,9 @@ def process_restart_pipeline(restart_files, input_file_mesh, mapping_file,
 
     tmp_file = 'tmp_restart.nc'
     remapped_file = 'processed_and_remapped_restart.nc'
-    calendar = process_restart_vars(restart_files, input_file_mesh, tmp_file)
+    first_year = int(metadata['time_range'].split('-')[0])
+    calendar = process_restart_vars(restart_files, input_file_mesh, tmp_file,
+                                    first_year=first_year)
 
     print("Remapping restart-derived file.")
     check_call(["ncremap", "-i", tmp_file, "-o", remapped_file,
