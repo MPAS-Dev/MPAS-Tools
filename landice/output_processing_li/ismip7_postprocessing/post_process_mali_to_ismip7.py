@@ -35,6 +35,7 @@ import glob
 import os
 from datetime import datetime
 
+from fix_base_topg_ismip7 import DEFAULT_MAX_ADJUST, fix_base_topg
 from grid_and_mapping import (
     build_mapping_file,
     check_res,
@@ -199,6 +200,19 @@ def main():
         help=(
             "Filename pattern within --restart_dir for Jan. 1 restart "
             "files (default: 'rst.*-01-01.nc')."
+        ),
+    )
+    parser.add_argument(
+        "--base_topg_max_adjust",
+        dest="base_topg_max_adjust",
+        type=float,
+        default=DEFAULT_MAX_ADJUST,
+        help=(
+            "After processing, make 'base' consistent with 'topg' in wholly "
+            "grounded/floating cells (adjusting lithk to keep orog) where "
+            "the change is no larger than this many meters. Larger "
+            "discrepancies are left unchanged. 0 disables. "
+            "Default: %(default)s"
         ),
     )
     parser.add_argument(
@@ -499,6 +513,10 @@ def main():
         print("---Processing restart file(s) complete---\n")
     else:
         print("--- Skipping restart variable processing (not selected).")
+
+    if process_state and args.base_topg_max_adjust > 0:
+        print("\n---Making base consistent with topg---")
+        fix_base_topg(output_path, args.base_topg_max_adjust)
 
     print("---All processing complete---")
 

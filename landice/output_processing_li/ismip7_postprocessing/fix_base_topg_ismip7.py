@@ -1,12 +1,16 @@
 #!/usr/bin/env python
 """Make 'base' consistent with 'topg' and the grounded/floating masks.
 
-Fixes the checker's base-vs-bed consistency errors in one postprocessed run
-directory, in place (originals are backed up first):
+Regridding can leave the mean ice base slightly off the bed in cells that the
+masks say are wholly grounded (or slightly under it in wholly floating cells),
+which the ISMIP7 compliance checker reports as errors. This cosmetic fix, done
+in place on a postprocessed run directory:
   - wholly grounded cells (sftgrf == 1): base is set to topg;
   - wholly floating cells (sftflf == 1) with base not above topg: base is set
     to topg + 0.02 m.
-lithk is adjusted by the opposite amount so orog = base + lithk is unchanged.
+lithk is shifted by the opposite amount so orog = base + lithk is unchanged.
+Cells that would need an adjustment larger than max_adjust (m) are left alone
+and reported.
 """
 import argparse
 import glob
@@ -18,53 +22,79 @@ import numpy as np
 
 TOL = 1e-2
 FLOAT_OFFSET = 0.02
+DEFAULT_MAX_ADJUST = 10.0
+REQUIRED = ("base", "lithk", "topg", "sftgrf", "sftflf")
 
 
 def _file(run_dir, var):
-    return glob.glob(os.path.join(run_dir, f"{var}_*.nc"))[0]
+    matches = glob.glob(os.path.join(run_dir, f"{var}_*.nc"))
+    return matches[0] if matches else None
+
+
+def fix_base_topg(run_dir, max_adjust=DEFAULT_MAX_ADJUST, backup_dir=None):
+    """Fix base/lithk in run_dir in place. Returns (n_fixed, n_skipped)."""
+    files = {var: _file(run_dir, var) for var in REQUIRED}
+    missing = [var for var, path in files.items() if path is None]
+    if missing:
+        print(f"base/topg fix skipped: missing {missing} in {run_dir}")
+        return 0, 0
+
+    if backup_dir is not None:
+        os.makedirs(backup_dir, exist_ok=True)
+        for var in ("base", "lithk"):
+            dest = os.path.join(backup_dir, os.path.basename(files[var]))
+            if not os.path.exists(dest):
+                shutil.copy2(files[var], dest)
+
+    base_ds = nc.Dataset(files["base"], "r+")
+    lithk_ds = nc.Dataset(files["lithk"], "r+")
+    topg_ds = nc.Dataset(files["topg"])
+    grd_ds = nc.Dataset(files["sftgrf"])
+    flt_ds = nc.Dataset(files["sftflf"])
+    n_fixed = n_skipped = 0
+    max_seen = 0.0
+    for i in range(base_ds.dimensions["time"].size):
+        base = base_ds["base"][i]
+        topg = topg_ds["topg"][i]
+        diff = base - topg
+        grounded = np.ma.filled(
+            (grd_ds["sftgrf"][i] == 1) & (np.abs(diff) > TOL), False)
+        floating = np.ma.filled(
+            (flt_ds["sftflf"][i] == 1) & (diff <= TOL), False)
+        if not (grounded.any() or floating.any()):
+            continue
+        new_base = np.ma.array(base, copy=True)
+        new_base[grounded] = topg[grounded]
+        new_base[floating] = topg[floating] + FLOAT_OFFSET
+        shift = np.ma.filled(new_base - base, 0.0)
+        bad = grounded | floating
+        too_big = bad & (np.abs(shift) > max_adjust)
+        n_skipped += int(too_big.sum())
+        apply = bad & ~too_big
+        if not apply.any():
+            continue
+        shift[~apply] = 0.0
+        max_seen = max(max_seen, float(np.abs(shift).max()))
+        base_ds["base"][i] = np.ma.where(apply, new_base, base)
+        lithk_ds["lithk"][i] = lithk_ds["lithk"][i] - shift
+        n_fixed += int(apply.sum())
+    for ds in (base_ds, lithk_ds, topg_ds, grd_ds, flt_ds):
+        ds.close()
+    print(f"base/topg fix in {run_dir}: adjusted {n_fixed} cell-times "
+          f"(max {max_seen:.3f} m); left {n_skipped} cell-times larger than "
+          f"{max_adjust} m unchanged")
+    return n_fixed, n_skipped
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", help="postprocessed directory, e.g. .../C007")
-    parser.add_argument("--backup_dir", required=True)
+    parser.add_argument("--backup_dir", default=None,
+                        help="copy the original base and lithk files here first")
+    parser.add_argument("--max_adjust", type=float, default=DEFAULT_MAX_ADJUST,
+                        help="largest adjustment in m (default %(default)s)")
     args = parser.parse_args()
-
-    os.makedirs(args.backup_dir, exist_ok=True)
-    for var in ("base", "lithk"):
-        dest = os.path.join(args.backup_dir, os.path.basename(_file(args.run_dir, var)))
-        if not os.path.exists(dest):
-            shutil.copy2(_file(args.run_dir, var), dest)
-
-    base_ds = nc.Dataset(_file(args.run_dir, "base"), "r+")
-    lithk_ds = nc.Dataset(_file(args.run_dir, "lithk"), "r+")
-    topg_ds = nc.Dataset(_file(args.run_dir, "topg"))
-    grd_ds = nc.Dataset(_file(args.run_dir, "sftgrf"))
-    flt_ds = nc.Dataset(_file(args.run_dir, "sftflf"))
-    nfix_g = nfix_f = 0
-    for i in range(base_ds.dimensions["time"].size):
-        base = base_ds["base"][i]
-        topg = topg_ds["topg"][i]
-        diff = base - topg
-        grounded = (grd_ds["sftgrf"][i] == 1) & (np.abs(diff) > TOL)
-        floating = (flt_ds["sftflf"][i] == 1) & (diff <= TOL)
-        bad = np.ma.filled(grounded | floating, False)
-        if not bad.any():
-            continue
-        new_base = np.ma.array(base, copy=True)
-        new_base[np.ma.filled(grounded, False)] = topg[np.ma.filled(grounded, False)]
-        fl = np.ma.filled(floating, False)
-        new_base[fl] = topg[fl] + FLOAT_OFFSET
-        lithk = lithk_ds["lithk"][i]
-        shift = np.ma.filled(new_base - base, 0.0)
-        shift[~bad] = 0.0
-        lithk_ds["lithk"][i] = lithk - shift
-        base_ds["base"][i] = new_base
-        nfix_g += int(np.ma.filled(grounded, False).sum())
-        nfix_f += int(fl.sum())
-    for ds in (base_ds, lithk_ds, topg_ds, grd_ds, flt_ds):
-        ds.close()
-    print(f"fixed {nfix_g} grounded and {nfix_f} floating cell-times in {args.run_dir}")
+    fix_base_topg(args.run_dir, args.max_adjust, args.backup_dir)
 
 
 if __name__ == "__main__":
