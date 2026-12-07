@@ -73,7 +73,7 @@ EXPERIMENTS_CSV = os.path.join(os.path.dirname(__file__), 'experiments.csv')
 
 
 # run directory experiment names that differ from experiments.csv
-EXPERIMENT_ALIASES = {'ctrl': 'ctrl2015'}
+EXPERIMENT_ALIASES = {'ctrl2015': 'ctrl'}
 
 
 def _read_experiments():
