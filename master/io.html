@@ -153,11 +153,11 @@ conversion to <code class="docutils literal notranslate"><span class="pre">NETCD
 <h2>open_dataset and open_mfdataset<a class="headerlink" href="#open-dataset-and-open-mfdataset" title="Link to this heading"></a></h2>
 <p>The <a class="reference internal" href="generated/mpas_tools.io.open_dataset.html#mpas_tools.io.open_dataset" title="mpas_tools.io.open_dataset"><code class="xref py py-func docutils literal notranslate"><span class="pre">mpas_tools.io.open_dataset()</span></code></a> and
 <a class="reference internal" href="generated/mpas_tools.io.open_mfdataset.html#mpas_tools.io.open_mfdataset" title="mpas_tools.io.open_mfdataset"><code class="xref py py-func docutils literal notranslate"><span class="pre">mpas_tools.io.open_mfdataset()</span></code></a> functions are thin wrappers around
-<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.open_dataset.html#xarray.open_dataset" title="(in xarray v2026.9.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">xarray.open_dataset()</span></code></a> and <a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.open_mfdataset.html#xarray.open_mfdataset" title="(in xarray v2026.9.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">xarray.open_mfdataset()</span></code></a>.  They
+<a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.open_dataset.html#xarray.open_dataset" title="(in xarray v2026.12.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">xarray.open_dataset()</span></code></a> and <a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.open_mfdataset.html#xarray.open_mfdataset" title="(in xarray v2026.12.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">xarray.open_mfdataset()</span></code></a>.  They
 select the NetCDF <code class="docutils literal notranslate"><span class="pre">engine</span></code> from the module-level
 <code class="xref py py-data docutils literal notranslate"><span class="pre">mpas_tools.io.default_engine</span></code> variable when an <code class="docutils literal notranslate"><span class="pre">engine</span></code> is not
 passed explicitly.</p>
-<p>This is useful because <a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.open_dataset.html#xarray.open_dataset" title="(in xarray v2026.9.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">xarray.open_dataset()</span></code></a> otherwise sniffs the
+<p>This is useful because <a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.open_dataset.html#xarray.open_dataset" title="(in xarray v2026.12.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">xarray.open_dataset()</span></code></a> otherwise sniffs the
 file for “magic bits” to auto-select a backend, and that probe can crash on
 <code class="docutils literal notranslate"><span class="pre">NETCDF3_64BIT_DATA</span></code> (CDF5) files.  xarray provides no global way to set a
 default engine, so <code class="docutils literal notranslate"><span class="pre">mpas_tools.io.default_engine</span></code> offers a single,
@@ -186,7 +186,7 @@ process-wide knob that applies to both reading and writing.</p>
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright This software is open source software available under the BSD-3license. Copyright (c) 2026 Triad National Security, LLC. All rights reserved. Copyright (c) 2026 Lawrence Livermore National Security, LLC. All rights reserved. Copyright (c) 2026 UT-Battelle, LLC. All rights reserved..</p>
+    <p>&#169; Copyright This software is open source software available under the BSD-3license. Copyright (c) 2027 Triad National Security, LLC. All rights reserved. Copyright (c) 2027 Lawrence Livermore National Security, LLC. All rights reserved. Copyright (c) 2027 UT-Battelle, LLC. All rights reserved..</p>
   </div>
 
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
